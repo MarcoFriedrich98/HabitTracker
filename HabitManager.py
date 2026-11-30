@@ -69,10 +69,20 @@ class HabitManager:
             exit()
         return self.habits
 
-    def SafeHabit(self, habit):
-        """Saves the Habit in the json file."""
-        with open(self, "habits.json", "w", encoding="utf-8") as datei:
-            json.dump(self, habit, datei, indent=4, ensure_ascii=False)
+    def SafeHabit(self):
+        """Creates a temporary json file first to prevent a damaged json file when the system 
+        breaks. Writes the habit in the tmp file and then replaces the original json file."""
+        self.file_path.parent.mkdir(parents=True, exists_ok=True)
+        temp_file = self.file_path.with_suffix(".tmp")
+
+        habit_list = []
+        for habit in self.habits:
+            habit_list.append(habit.habit_to_dict())
+
+        with open(temp_file, "w", encoding="utf-8") as datei:
+            json.dump(habit_list, datei, indent=4, ensure_ascii=False)
+
+        temp_file.replace(self.file_path)
 
     def CreateHabit(self, name, periodicity, target_count=1):
         """Creating a new Habit. The user can enter the habit name and periodicity.
@@ -109,16 +119,39 @@ class HabitManager:
         habits.append(new_habit)
         self.SafeHabit(habit)
 
-def get_all_habits(self):
-    """Return all currently tracked habits."""
-    return self.habits
+    def get_habit(self, name):
+        for habit in self.habits:
+            if habit.name.lower() == name.lower():
+                return habit
 
-def ManageHabit():
-    print("Manage Habits")
+        raise ValueError("Habit not found.")
 
-def CompleteHabit():
-    print("Check-off a Habit")
+    def get_all_habits(self):
+        """Return all currently tracked habits."""
+        return self.habits
 
-def DeleteHabit():
-    print("Delete Habit")
+    def ManageHabit():
+        print("Manage Habits")
 
+    def CompleteHabit(self, name):
+        """Mark a habit as completed and update streak."""
+        habit = self.get_habit(name)
+        timestamp = datetime.now().isoformat(timespec="seconds")
+        habit.completed_at.append(timestamp)
+
+        self.update_streak(habit)
+        self.SaveHabit()
+
+        return habit
+
+    def DeleteHabit(self, name):
+        for habit in self.habits():
+            if habit.name.lower() == name.lower():
+                self.habits.remove(habit)
+                self.save_habits()
+                return habit
+
+        raise ValueError("Habit not found.")
+
+@staticmethod
+"""Will be used because for the following functions we don't need objects from the habit class."""

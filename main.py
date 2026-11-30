@@ -95,7 +95,7 @@ def habit_menu():
                         break
 
                     try:
-                        habit = manager.create_habit(name, periodicity, target_count)
+                        habit = manager.CreateHabit(name, periodicity, target_count)
                         click.echo("\nHabit successfully created.")
                         click.echo(f"Name: {habit.name}")
                         click.echo(f"Periodicity: {habit.periodicity}")
@@ -107,7 +107,6 @@ def habit_menu():
 
                     except ValueError as error:
                         click.echo(f"Error: {error}")
-
                     
                 elif submenu_manage_habit == "2":
                     ManageHabit()
@@ -117,7 +116,22 @@ def habit_menu():
                     click.echo("See you next time.")
                     break
         elif choice == "2":
-            CompleteHabit()
+            """Allow the user to complete a habit."""
+            click.echo("\n-----Check Habit-----")
+
+            for habit in manager.get_all_habits():
+                click.echo(f"- {habit.name}")
+                
+                name = click.prompt("\nWhich habit did you complete?")
+
+                try:
+                    habit = manager.CompleteHabit(name)
+                    click.echo(f"{habit.name} successfully completed.")
+                    click.echo(f"Current Streak: {habit.current_streak}")
+                    click.echo(f"Longest Streak: {habit.longest_streak}")
+                except ValueError as error:
+                    click.echo(f"Error: {error}")
+
         elif choice == "3":
             AnalyseHabit()
         elif choice == "0":
