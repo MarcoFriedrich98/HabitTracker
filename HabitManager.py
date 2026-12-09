@@ -1,7 +1,7 @@
 from pathlib import Path
 from dataclasses import dataclass, field
 import json
-import datetime
+from datetime import datetime, date, timedelta
 
 @dataclass
 class Habit:
@@ -153,5 +153,75 @@ class HabitManager:
 
         raise ValueError("Habit not found.")
 
-@staticmethod
-"""Will be used because for the following functions we don't need objects from the habit class."""
+    @staticmethod    
+    def get_period_index(completed_at, periodicity):
+        """@staticmethod will be used because for thisfunctions we don't need objects from the HabitManager class.
+        Converting date to index of a habit period"""
+
+        if periodicity in ["daily", "multiple_per_day"]:
+            return completed_at.toordinal()
+        
+        elif periodicity in ["weekly", "multiple_per_week"]:
+            monday = completed_at - timedelta(
+                day=completed_at.weekday()
+            )
+            return monday.toordinal() // 7
+        
+        elif periodicity in ["monthly", "multiple_per_month"]:
+            return completed_at.year * 12 + completed_at.month
+    
+    def get_successful_periods(self, habit):
+        """Return all periods in which the habit target was reached"""
+        period_counts = {}
+
+        for timestamp in habit.completed_at:
+            completion_date = datetime.fromisoformat(timestamp).date()
+
+            period = self.get_period_index(
+                completion_date, habit.periodicity
+            )
+
+            period_counts(period) = period_counts.get(period, 0) +1
+
+        return [
+            period for period, count in period_counts.items()
+            if count >= habit.target_count
+        ]
+
+    def calculation_streaks(self, habit):
+        """Calculate current and longest streak."""
+        periods = sorted(self.get_successful_periods(habit))
+        if not periods:
+            return 0, 0
+
+        longest = 1
+        current = 1
+
+        for i in range(1, len(periods)):
+            if periods[i] == periods[i - 1] + 1:
+                current += 1
+                longest = max(longest, current)
+            else:
+                current = 1
+
+        today = self.get_period_index(date.today(), habit.periodicity)
+
+        if today not in periods:
+            current = 0
+
+            if today - 1 in periods:
+                current = 1
+                previous = today - 2
+
+                while previous in periods:
+                    current += 1
+                    previous -= 2
+
+        return current, longest
+
+    def update_streak(self, habit):
+        """Updating the streak values of a habit."""
+        habit.current_streak, habit.longest_streak = (
+            self.calculate_streak(habit)
+        )
+
